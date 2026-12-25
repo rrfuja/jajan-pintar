@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jajan Pintar</title>
+<meta name="theme-color" content="#ffd6e8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:F;src:url(font.woff2) format("woff2");font-weight:400 500}
+@font-face{font-family:F;src:url(font-bold.woff2) format("woff2");font-weight:600 800}
+:root{--pink:#ff5c9d;--deep:#8a2458;--soft:#ffe3ef;--lila:#efe4ff;--bg:#fff6fa}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:F,ui-rounded,system-ui,sans-serif;background:var(--bg) radial-gradient(#ffd3e6 2px,transparent 2.5px) 0 0/28px 28px;color:var(--deep);padding:14px 14px 110px;max-width:480px;margin:auto}
+button,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;background:none}
+h1{text-align:center;font-size:25px;margin:4px 0 12px}
+header nav{display:flex;gap:8px;margin-bottom:12px}
+header nav button{flex:1;padding:9px;border-radius:99px;background:#fff;font-weight:700;border:2px solid var(--soft)}
+header nav button.on{background:var(--pink);color:#fff;border-color:var(--pink)}
+.hero{border-radius:30px;padding:18px;text-align:center;background:linear-gradient(135deg,#ffc2dd,#e3d0ff);box-shadow:0 8px 20px #ff5c9d33;transition:background .3s}
+.hero.warn{background:linear-gradient(135deg,#ffe8a8,#ffc9a8)}
+.hero.over{background:linear-gradient(135deg,#ff9aa8,#ff6f91);animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.mood{font-size:46px}
+.big{font-size:40px;font-weight:700;line-height:1.1}
+.bar{height:14px;background:#fff9;border-radius:99px;overflow:hidden;margin:12px 0 8px}
+.bar i{display:block;height:100%;background:var(--pink);border-radius:99px;transition:width .3s}
+.hero.over .bar i{background:#b3123f}
+.chip{display:inline-block;background:#fffc;border-radius:99px;padding:5px 12px;margin:3px;font-size:14px}
+.chip.edit{border:2px dashed var(--pink);font-weight:700}
+.note{margin-top:10px;background:#fff;border-radius:16px;padding:9px;font-size:14px}
+h2{font-size:18px;margin:20px 4px 8px}
+.row{display:flex;align-items:center;gap:10px;background:#fff;border-radius:20px;padding:11px 12px;margin-bottom:8px;border:2px solid var(--soft)}
+.row .name{flex:1;text-align:left;min-width:0;overflow-wrap:anywhere}
+.row small{display:block;opacity:.7;font-size:13px}
+.ico{width:40px;height:40px;border-radius:50%;background:var(--lila);display:grid;place-items:center;font-size:21px;flex:none}
+.x{font-size:18px;opacity:.55;padding:6px}
+.add{display:flex;gap:8px}
+.add input{flex:1;min-width:0}
+input{width:100%;border:2px solid #ffc2dd;border-radius:18px;padding:12px 14px;background:#fff;outline-color:var(--pink)}
+.btn{background:var(--pink);color:#fff;font-weight:700;border-radius:18px;padding:12px 18px;box-shadow:0 4px 0 #d63a7a}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #d63a7a}
+.btn.alt{background:#fff;color:var(--deep);box-shadow:0 4px 0 #ffc2dd;border:2px solid #ffc2dd}
+.empty{text-align:center;opacity:.75;padding:14px;font-size:15px}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(452px,calc(100% - 28px));font-size:19px;padding:15px}
+.fab:active{transform:translate(-50%,3px)}
+.done{display:block;width:100%;margin-top:14px}
+dialog{border:0;border-radius:30px 30px 0 0;padding:18px;width:100%;max-width:480px;margin:auto auto 0;background:var(--bg);color:var(--deep);max-height:92vh}
+dialog::backdrop{background:#8a245866}
+dialog h3{text-align:center;margin-bottom:12px}
+dialog label{display:block;font-size:14px;margin:10px 4px 4px}
+.qty{display:flex;align-items:center;justify-content:center;gap:18px}
+.qty button{width:46px;height:46px;border-radius:50%;background:var(--lila);font-size:24px;font-weight:700}
+.qty b{font-size:24px;min-width:40px;text-align:center}
+.acts{display:flex;gap:10px;margin-top:18px}
+.acts button{flex:1}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.quick button.sel{background:var(--pink);color:#fff;border-color:var(--pink)}
+.quick button{background:#fff;border:2px solid var(--soft);border-radius:99px;padding:6px 12px;font-size:14px}
+details{background:#fff;border-radius:20px;padding:12px 14px;margin-bottom:8px;border:2px solid var(--soft)}
+summary{cursor:pointer;font-weight:700}
+details li{list-style:none;padding:4px 0;font-size:15px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎀 Jajan Pintar 🎀</h1>
+  <nav><button id="tabShop" class="on">🛒 Belanja</button><button id="tabHist">📖 Riwayat</button></nav>
+</header>
+
+<main id="shop">
+  <section class="hero" id="hero" aria-live="polite"></section>
+  <div class="quick" id="rounds" style="justify-content:center"></div>
+  <h2>📝 Daftar Belanja</h2>
+  <form class="add" id="addForm"><input id="newName" placeholder="Nama barang, mis. sabun" autocomplete="off" maxlength="60"><button class="btn">➕</button></form>
+  <div id="list" style="margin-top:10px"></div>
+  <h2>🛍️ Keranjang</h2>
+  <div id="cart"></div>
+  <button class="btn alt done" id="finish">💝 Selesai belanja</button>
+  <button class="btn fab" id="quickAdd">🍓 Tambah barang dadakan</button>
+</main>
+<main id="hist" hidden></main>
+
+<dialog id="dlg"><form id="form" novalidate></form></dialog>
+
+<script>
+const KEY="jajanPintar.v1";
+let S={round:500,budget:0,list:[],cart:[],history:[],prices:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert("Penyimpanan HP penuh atau diblokir, datanya belum tersimpan 🥺")}};
+const rp=n=>(n<0?"-":"")+"Rp"+Math.abs(n).toLocaleString("id-ID");
+const num=s=>+String(s).replace(/\D/g,"")||0;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const pkey=n=>n.trim().toLowerCase();
+const ICONS=[[/sabun|deterjen|pewangi/,"🧼"],[/sampo|shampo|lotion|skincare|serum|parfum/,"🧴"],[/pasta|sikat/,"🪥"],[/pembalut|tisu|tissue/,"🧻"],[/susu|yogurt/,"🥛"],[/roti|kue|biskuit/,"🍞"],[/coklat|cokelat/,"🍫"],[/permen/,"🍬"],[/es ?krim/,"🍦"],[/kopi/,"☕"],[/teh|minum|air|jus|soda/,"🧃"],[/mie|mi instan/,"🍜"],[/telur|telor/,"🥚"],[/beras|nasi/,"🍚"],[/minyak/,"🫙"],[/snack|keripik|ciki|chiki/,"🍿"],[/buah|apel|jeruk/,"🍓"]];
+const icon=n=>(ICONS.find(([r])=>r.test(pkey(n)))||[0,"🌸"])[1];
+const total=a=>a.reduce((t,i)=>t+i.price*i.qty,0);
+const est=i=>i.est||S.prices[pkey(i.name)]||0;
+const up=(n,r=S.round)=>r?Math.ceil(n/r)*r:n;
+const safeTotal=a=>a.reduce((t,i)=>t+up(i.price)*i.qty,0);
+
+function render(){
+  const open=[...document.querySelectorAll("#hist details")].map(d=>d.open);
+  const real=total(S.cart), spent=safeTotal(S.cart), left=S.budget-spent;
+  const reserved=S.list.reduce((t,i)=>t+up(est(i)),0), safe=left-reserved;
+  const unknown=S.list.filter(i=>!est(i)).length;
+  const h=$("hero");
+  if(!S.budget){
+    h.className="hero";
+    h.innerHTML=`<div class="mood">👛</div><p style="margin:8px 0 14px">Hari ini mau bawa berapa, cantik?</p><button class="btn" data-a="budget">💖 Isi budget</button>${spent?`<p class="note">Keranjang: ${rp(spent)}</p>`:""}`;
+  }else{
+    const over=safe<0, warn=!over&&safe<=S.budget*.2;
+    const was=h.classList.contains("over");
+    h.className="hero"+(over?" over":warn?" warn":"");
+    if(over&&!was&&navigator.vibrate)navigator.vibrate([80,60,80]);
+    const msg=left<0?`Waduh, lewat budget ${rp(-left)}!`:over?`Awas, kalau daftar diambil semua bakal kurang ${rp(-safe)}`:warn?"Udah mepet nih, rem dulu ya!":"Aman, lanjut belanja~";
+    h.innerHTML=`<div class="mood">${over?"🙀":warn?"🥺":"🥰"}</div><div>${S.round?"Sisa uang (hitungan aman)":"Sisa uang"}</div><div class="big">${rp(left)}</div>
+    <div class="bar"><i style="width:${Math.min(100,spent/S.budget*100)}%"></i></div><p>${msg}</p>
+    <button class="chip edit" data-a="budget">✏️ Budget ${rp(S.budget)}</button><span class="chip">🛍️ Terpakai ${rp(spent)}</span>${spent!==real?`<span class="chip">🏷️ Harga asli ${rp(real)}</span>`:""}
+    ${reserved?`<span class="chip">✨ Sisa aman ${rp(safe)}</span>`:""}
+    ${unknown?`<p class="note">⚠️ ${unknown} barang di daftar belum ada harga, jadi belum ikut dihitung</p>`:""}`;
+  }
+  $("rounds").innerHTML=`<span class="chip">🫧 Bulatkan ke atas:</span>`+[[0,"Mati"],[100,"100"],[500,"500"],[1000,"1.000"]].map(([v,l])=>`<button data-a="round" data-id="${v}" class="${S.round===v?"sel":""}">${l}</button>`).join("");
+  $("list").innerHTML=S.list.map(i=>`<div class="row"><span class="ico">${icon(i.name)}</span><button class="name" data-a="take" data-id="${i.id}">${esc(i.name)}<small>${est(i)?"± "+rp(est(i))+" · ":""}tap kalau sudah diambil</small></button><button class="x" data-a="delList" data-id="${i.id}" aria-label="Hapus">✖️</button></div>`).join("")||`<p class="empty">Belum ada daftar. Boleh dikosongin kok 🐰</p>`;
+  $("cart").innerHTML=S.cart.map(i=>`<div class="row"><span class="ico">${icon(i.name)}</span><button class="name" data-a="edit" data-id="${i.id}">${esc(i.name||"Barang lucu")}<small>${i.qty} × ${rp(i.price)}${up(i.price)!==i.price?" → "+rp(up(i.price)):""}${i.listed?"":" · dadakan"}</small></button><b>${rp(i.price*i.qty)}</b><button class="x" data-a="delCart" data-id="${i.id}" aria-label="Hapus">✖️</button></div>`).join("")||`<p class="empty">Keranjangnya masih kosong 🧺</p>`;
+  $("finish").hidden=!S.cart.length;
+  $("hist").innerHTML=S.history.map((t,n)=>`<details><summary>🗓️ ${esc(t.date)} · ${rp(paid(t))}${t.checked?" ✅":""}</summary><ul>${t.items.map(i=>`<li>${icon(i.name)} ${esc(i.name||"Barang lucu")} — ${i.qty} × ${rp(i.price)}</li>`).join("")}</ul>${receipt(t)}<p class="chip">${t.budget?(paid(t)>t.budget?"🙀 Lewat "+rp(paid(t)-t.budget):"🥰 Hemat "+rp(t.budget-paid(t))):"Tanpa budget"}</p><button class="btn alt done" data-a="check" data-id="${n}">🧾 ${t.checked?"Ubah cek struk":"Cek sama struk"}</button><button class="x" data-a="delHist" data-id="${n}">🗑️ Hapus</button></details>`).join("")||`<p class="empty">Belum ada riwayat belanja 🌷</p>`;
+  document.querySelectorAll("#hist details").forEach((d,n)=>d.open=!!open[n]);
+}
+
+const paid=t=>t.checked?t.checked.total:t.total;
+function receipt(t){
+  if(!t.checked)return "";
+  const rows=t.items.filter(i=>i.kasir!=null&&i.kasir!==i.price).map(i=>`<li>${i.kasir>i.price?"🔺":"🔻"} ${esc(i.name||"Barang lucu")}: dicatat ${rp(i.price)}, struk ${rp(i.kasir)}</li>`).join("");
+  const d=t.checked.total-t.total;
+  return `<div class="note" style="border:2px dashed var(--pink)"><b>🧾 Total struk ${rp(t.checked.total)}</b><br>${d?(d>0?"Lebih mahal ":"Lebih murah ")+rp(Math.abs(d))+" dari catatan":"Sama persis dengan catatan 🎉"}<ul>${rows}</ul></div>`;
+}
+function checkDlg(t){
+  openDlg("🧾 Cek sama struk",`<p class="empty">Ubah harga satuan yang beda dengan struk. Yang sama, biarin aja.</p>`+
+   t.items.map((i,n)=>`<label for="k${n}">${esc(i.name||"Barang lucu")} (${i.qty}×, dicatat ${rp(i.price)})</label>${money("k"+n,i.kasir??i.price)}`).join("")+
+   `<label for="fTotal">Total bayar di struk (boleh kosong)</label>${money("fTotal",t.checked&&t.checked.manual)}`,"Simpan 💖",()=>{
+    t.items.forEach((i,n)=>{i.kasir=num($("k"+n).value)||i.price;const k=pkey(i.name);if(k)S.prices[k]=i.kasir});
+    const manual=num($("fTotal").value);
+    t.checked={manual,total:manual||t.items.reduce((a,i)=>a+i.kasir*i.qty,0)};
+  });
+}
+let onSave;
+function openDlg(title,body,ok,cb){
+  onSave=cb;
+  $("form").innerHTML=`<h3>${title}</h3>${body}<div class="acts"><button type="button" class="btn alt" data-a="close">Batal</button><button class="btn">${ok}</button></div>`;
+  $("dlg").showModal();
+  const f=$("form").querySelector("[data-focus]"); if(f)f.focus();
+}
+const money=(id,v,focus)=>`<input id="${id}" inputmode="numeric" autocomplete="off" placeholder="Rp" value="${v?v.toLocaleString("id-ID"):""}" data-money ${focus?"data-focus":""}>`;
+
+function budgetDlg(){
+  openDlg("👛 Budget belanja ini",money("fBudget",S.budget,1)+`<div class="quick">${[20000,50000,100000,200000].map(v=>`<button type="button" data-a="quick" data-id="${v}">${rp(v)}</button>`).join("")}</div>`,"Simpan 💖",()=>{S.budget=num($("fBudget").value)});
+}
+function itemDlg(item,fromList){
+  const i=item||{name:fromList?fromList.name:"",price:0,qty:1};
+  const guess=fromList?est(fromList):0;
+  let qty=i.qty;
+  openDlg(item?"✏️ Ubah barang":fromList?"🛒 Masuk keranjang":"🍓 Barang dadakan",
+   `<label for="fPrice">Harga satuan</label>${money("fPrice",i.price||guess,1)}
+    <label>Jumlah</label><div class="qty"><button type="button" data-a="minus">−</button><b id="fQty">${qty}</b><button type="button" data-a="plus">+</button></div>
+    <label for="fName">Nama (boleh kosong)</label><input id="fName" value="${esc(i.name)}" maxlength="60" autocomplete="off">`,
+   item?"Simpan 💖":"Masukin 🛒",()=>{
+    const price=num($("fPrice").value);
+    if(!price){$("fPrice").focus();$("fPrice").placeholder="Isi harganya dulu ya 🥺";$("fPrice").value="";return false}
+    const d={name:$("fName").value.trim(),price,qty:+$("fQty").textContent};
+    if(item)Object.assign(item,d);
+    else{S.cart.push({id:uid(),listed:!!fromList,...d});if(fromList)S.list=S.list.filter(x=>x!==fromList)}
+    if(d.name)S.prices[pkey(d.name)]=price;
+  });
+}
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-a]"); if(!b)return;
+  const {a,id}=b.dataset, find=arr=>arr.find(x=>x.id===id);
+  if(a==="budget")return budgetDlg();
+  if(a==="close")return $("dlg").close();
+  if(a==="quick"){$("fBudget").value=(+id).toLocaleString("id-ID");return}
+  if(a==="plus"||a==="minus"){const q=$("fQty");q.textContent=Math.max(1,+q.textContent+(a==="plus"?1:-1));return}
+  if(a==="check")return checkDlg(S.history[+id]);
+  if(a==="round")S.round=+id;
+  if(a==="take")return itemDlg(null,find(S.list));
+  if(a==="edit")return itemDlg(find(S.cart));
+  if(a==="delList")S.list=S.list.filter(x=>x.id!==id);
+  if(a==="delCart"){
+    const it=find(S.cart); if(!confirm("Taruh balik barang ini?"))return;
+    S.cart=S.cart.filter(x=>x!==it);
+    if(it.listed&&it.name)S.list.push({id:uid(),name:it.name});
+  }
+  if(a==="delHist"){if(!confirm("Hapus riwayat ini?"))return;S.history.splice(+id,1)}
+  save();render();
+});
+document.addEventListener("input",e=>{if("money" in e.target.dataset){const n=num(e.target.value);e.target.value=n?n.toLocaleString("id-ID"):""}});
+$("form").onsubmit=e=>{e.preventDefault();if(onSave()===false)return;$("dlg").close();save();render()};
+$("addForm").onsubmit=e=>{e.preventDefault();const n=$("newName").value.trim();if(!n)return;S.list.push({id:uid(),name:n});$("newName").value="";save();render()};
+$("quickAdd").onclick=()=>itemDlg();
+$("finish").onclick=()=>{
+  if(!confirm("Selesai belanja? Keranjang masuk ke riwayat. Barang yang belum diambil tetap ada di daftar."))return;
+  S.history.unshift({date:new Date().toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}),budget:S.budget,total:total(S.cart),items:S.cart});
+  S.cart=[];S.budget=0;save();render();scrollTo(0,0);
+};
+for(const [btn,view] of [["tabShop","shop"],["tabHist","hist"]])$(btn).onclick=()=>{
+  $("shop").hidden=view!=="shop";$("hist").hidden=view!=="hist";
+  $("tabShop").classList.toggle("on",view==="shop");$("tabHist").classList.toggle("on",view==="hist");
+};
+render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
