@@ -64,6 +64,18 @@ details{background:#fff;border-radius:20px;padding:12px 14px;margin-bottom:8px;b
 summary{cursor:pointer;font-weight:700}
 details li{list-style:none;padding:4px 0;font-size:15px}
 [hidden]{display:none!important}
+#mini{position:fixed;z-index:5;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(452px,calc(100% - 28px));display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 18px;border-radius:99px;background:linear-gradient(135deg,#ffc2dd,#e3d0ff);border:2px solid #fff;box-shadow:0 6px 18px #8a245840;font-size:18px}
+#mini.warn{background:linear-gradient(135deg,#ffe8a8,#ffc9a8)}
+#mini.over{background:linear-gradient(135deg,#ff9aa8,#ff6f91)}
+#mini small{font-size:13px}
+.ck{background:#fff;border:2px solid var(--soft);border-radius:20px;padding:10px 12px;margin-bottom:8px}
+.ck small{display:block;opacity:.7}
+#form .tick{display:flex;align-items:center;gap:8px;font-size:15px;margin:8px 0 0}
+.tick input{width:22px;height:22px;accent-color:var(--pink)}
+.beda{display:flex;gap:8px;margin-top:8px}
+.beda input{flex:1;min-width:0}
+select{font:inherit;color:inherit;border:2px solid #ffc2dd;border-radius:18px;padding:8px;background:#fff}
+.acts{position:sticky;bottom:-18px;background:var(--bg);padding:10px 0 18px;margin-bottom:-18px}
 </style>
 </head>
 <body>
@@ -72,9 +84,11 @@ details li{list-style:none;padding:4px 0;font-size:15px}
   <nav><button id="tabShop" class="on">🛒 Belanja</button><button id="tabHist">📖 Riwayat</button></nav>
 </header>
 
+<button id="mini" hidden></button>
 <main id="shop">
   <section class="hero" id="hero" aria-live="polite"></section>
   <div class="quick" id="rounds" style="justify-content:center"></div>
+  <button class="btn alt done" data-a="compare">⚖️ Bandingin ukuran</button>
   <h2>📝 Daftar Belanja</h2>
   <form class="add" id="addForm"><input id="newName" placeholder="Nama barang, mis. sabun" autocomplete="off" maxlength="60"><button class="btn">➕</button></form>
   <div id="list" style="margin-top:10px"></div>
@@ -89,7 +103,7 @@ details li{list-style:none;padding:4px 0;font-size:15px}
 
 <script>
 const KEY="jajanPintar.v1";
-let S={round:500,budget:0,list:[],cart:[],history:[],prices:{}};
+let S={names:{},round:500,budget:0,list:[],cart:[],history:[],prices:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 const $=id=>document.getElementById(id);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert("Penyimpanan HP penuh atau diblokir, datanya belum tersimpan 🥺")}};
@@ -100,10 +114,18 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const pkey=n=>n.trim().toLowerCase();
 const ICONS=[[/sabun|deterjen|pewangi/,"🧼"],[/sampo|shampo|lotion|skincare|serum|parfum/,"🧴"],[/pasta|sikat/,"🪥"],[/pembalut|tisu|tissue/,"🧻"],[/susu|yogurt/,"🥛"],[/roti|kue|biskuit/,"🍞"],[/coklat|cokelat/,"🍫"],[/permen/,"🍬"],[/es ?krim/,"🍦"],[/kopi/,"☕"],[/teh|minum|air|jus|soda/,"🧃"],[/mie|mi instan/,"🍜"],[/telur|telor/,"🥚"],[/beras|nasi/,"🍚"],[/minyak/,"🫙"],[/snack|keripik|ciki|chiki/,"🍿"],[/buah|apel|jeruk/,"🍓"]];
 const icon=n=>(ICONS.find(([r])=>r.test(pkey(n)))||[0,"🌸"])[1];
-const total=a=>a.reduce((t,i)=>t+i.price*i.qty,0);
+function line(i){
+  const g=i.price*i.qty, p=i.promo;
+  if(!p)return g;
+  if(p.type==="pct")return Math.round(g*(100-Math.min(p.a,100))/100);
+  if(p.type==="free")return i.price*(i.qty-Math.floor(i.qty/(p.a+p.b))*p.b);
+  return Math.max(0,g-p.a);
+}
+const promoText=p=>!p?"":p.type==="pct"?`diskon ${p.a}%`:p.type==="free"?`beli ${p.a} gratis ${p.b}`:`potongan ${rp(p.a)}`;
+const total=a=>a.reduce((t,i)=>t+line(i),0);
 const est=i=>i.est||S.prices[pkey(i.name)]||0;
 const up=(n,r=S.round)=>r?Math.ceil(n/r)*r:n;
-const safeTotal=a=>a.reduce((t,i)=>t+up(i.price)*i.qty,0);
+const safeTotal=a=>a.reduce((t,i)=>t+(i.promo?up(line(i)):up(i.price)*i.qty),0);
 
 function render(){
   const open=[...document.querySelectorAll("#hist details")].map(d=>d.open);
@@ -126,34 +148,69 @@ function render(){
     ${reserved?`<span class="chip">✨ Sisa aman ${rp(safe)}</span>`:""}
     ${unknown?`<p class="note">⚠️ ${unknown} barang di daftar belum ada harga, jadi belum ikut dihitung</p>`:""}`;
   }
+  const m=$("mini");
+  m.className=S.budget?(safe<0?"over":safe<=S.budget*.2?"warn":""):"";
+  m.innerHTML=`<span>${S.budget?(safe<0?"🙀":safe<=S.budget*.2?"🥺":"🥰"):"🛍️"} ${S.budget?"Sisa <b>"+rp(left)+"</b>":"Total <b>"+rp(real)+"</b>"}</span><small>${S.budget?"Belanja "+rp(real)+" / "+rp(S.budget):"Belum isi budget"}</small>`;
+  showMini();
   $("rounds").innerHTML=`<span class="chip">🫧 Bulatkan ke atas:</span>`+[[0,"Mati"],[100,"100"],[500,"500"],[1000,"1.000"]].map(([v,l])=>`<button data-a="round" data-id="${v}" class="${S.round===v?"sel":""}">${l}</button>`).join("");
   $("list").innerHTML=S.list.map(i=>`<div class="row"><span class="ico">${icon(i.name)}</span><button class="name" data-a="take" data-id="${i.id}">${esc(i.name)}<small>${est(i)?"± "+rp(est(i))+" · ":""}tap kalau sudah diambil</small></button><button class="x" data-a="delList" data-id="${i.id}" aria-label="Hapus">✖️</button></div>`).join("")||`<p class="empty">Belum ada daftar. Boleh dikosongin kok 🐰</p>`;
-  $("cart").innerHTML=S.cart.map(i=>`<div class="row"><span class="ico">${icon(i.name)}</span><button class="name" data-a="edit" data-id="${i.id}">${esc(i.name||"Barang lucu")}<small>${i.qty} × ${rp(i.price)}${up(i.price)!==i.price?" → "+rp(up(i.price)):""}${i.listed?"":" · dadakan"}</small></button><b>${rp(i.price*i.qty)}</b><button class="x" data-a="delCart" data-id="${i.id}" aria-label="Hapus">✖️</button></div>`).join("")||`<p class="empty">Keranjangnya masih kosong 🧺</p>`;
+  $("cart").innerHTML=S.cart.map(i=>`<div class="row"><span class="ico">${icon(i.name)}</span><button class="name" data-a="edit" data-id="${i.id}">${esc(i.name||"Barang lucu")}<small>${i.qty} × ${rp(i.price)}${i.promo?" · 🏷️ "+promoText(i.promo):up(i.price)!==i.price?" → "+rp(up(i.price)):""}${i.listed?"":" · dadakan"}</small></button><b>${rp(line(i))}</b><button class="x" data-a="delCart" data-id="${i.id}" aria-label="Hapus">✖️</button></div>`).join("")||`<p class="empty">Keranjangnya masih kosong 🧺</p>`;
   $("finish").hidden=!S.cart.length;
-  $("hist").innerHTML=S.history.map((t,n)=>`<details><summary>🗓️ ${esc(t.date)} · ${rp(paid(t))}${t.checked?" ✅":""}</summary><ul>${t.items.map(i=>`<li>${icon(i.name)} ${esc(i.name||"Barang lucu")} — ${i.qty} × ${rp(i.price)}</li>`).join("")}</ul>${receipt(t)}<p class="chip">${t.budget?(paid(t)>t.budget?"🙀 Lewat "+rp(paid(t)-t.budget):"🥰 Hemat "+rp(t.budget-paid(t))):"Tanpa budget"}</p><button class="btn alt done" data-a="check" data-id="${n}">🧾 ${t.checked?"Ubah cek struk":"Cek sama struk"}</button><button class="x" data-a="delHist" data-id="${n}">🗑️ Hapus</button></details>`).join("")||`<p class="empty">Belum ada riwayat belanja 🌷</p>`;
+  $("hist").innerHTML=S.history.map((t,n)=>`<details><summary>🗓️ ${esc(t.date)} · ${rp(paid(t))}${t.checked?" ✅":""}</summary><ul>${t.items.map(i=>`<li>${icon(i.name)} ${esc(i.name||"Barang lucu")} — ${i.qty} × ${rp(i.price)}${i.promo?" · 🏷️ "+promoText(i.promo)+" = "+rp(line(i)):""}</li>`).join("")}</ul>${receipt(t)}<p class="chip">${t.budget?(paid(t)>t.budget?"🙀 Lewat "+rp(paid(t)-t.budget):"🥰 Hemat "+rp(t.budget-paid(t))):"Tanpa budget"}</p><button class="btn alt done" data-a="check" data-id="${n}">🧾 ${t.checked?"Ubah cek struk":"Cek sama struk"}</button><button class="x" data-a="delHist" data-id="${n}">🗑️ Hapus</button></details>`).join("")||`<p class="empty">Belum ada riwayat belanja 🌷</p>`;
   document.querySelectorAll("#hist details").forEach((d,n)=>d.open=!!open[n]);
 }
 
 const paid=t=>t.checked?t.checked.total:t.total;
+const diffOf=i=>i.diff!=null?i.diff:i.kasir!=null?(i.kasir-i.price)*i.qty:0;
 function receipt(t){
   if(!t.checked)return "";
-  const rows=t.items.filter(i=>i.kasir!=null&&i.kasir!==i.price).map(i=>`<li>${i.kasir>i.price?"🔺":"🔻"} ${esc(i.name||"Barang lucu")}: dicatat ${rp(i.price)}, struk ${rp(i.kasir)}</li>`).join("");
-  const d=t.checked.total-t.total;
-  return `<div class="note" style="border:2px dashed var(--pink)"><b>🧾 Total struk ${rp(t.checked.total)}</b><br>${d?(d>0?"Lebih mahal ":"Lebih murah ")+rp(Math.abs(d))+" dari catatan":"Sama persis dengan catatan 🎉"}<ul>${rows}</ul></div>`;
+  const c=t.checked, gap=c.total-t.total;
+  const rows=t.items.filter(diffOf).map(i=>{const d=diffOf(i);return `<li>${d>0?"🔺 Lebih mahal":"🔻 Potongan"} ${rp(Math.abs(d))} · ${esc(i.name||"Barang lucu")}</li>`}).join("")
+   +(c.cut?`<li>🎟️ Potongan struk ${rp(c.cut)}</li>`:"")+(c.fee?`<li>🧾 Biaya tambahan ${rp(c.fee)}</li>`:"")
+   +(c.other?`<li>❓ Selisih belum ketemu ${c.other>0?"+":""}${rp(c.other)}</li>`:"");
+  const left=t.items.filter(i=>i.same===false&&!diffOf(i)).length;
+  return `<div class="note" style="border:2px dashed var(--pink)"><b>🧾 Total struk ${rp(c.total)}</b><br>${gap?(gap>0?"Lebih mahal ":"Lebih murah ")+rp(Math.abs(gap))+" dari catatan":"Totalnya sama dengan catatan 🎉"}<ul>${rows}</ul>${left?`<small>${left} barang belum diceklis</small>`:""}</div>`;
 }
 function checkDlg(t){
-  openDlg("🧾 Cek sama struk",`<p class="empty">Ubah harga satuan yang beda dengan struk. Yang sama, biarin aja.</p>`+
-   t.items.map((i,n)=>`<label for="k${n}">${esc(i.name||"Barang lucu")} (${i.qty}×, dicatat ${rp(i.price)})</label>${money("k"+n,i.kasir??i.price)}`).join("")+
-   `<label for="fTotal">Total bayar di struk (boleh kosong)</label>${money("fTotal",t.checked&&t.checked.manual)}`,"Simpan 💖",()=>{
-    t.items.forEach((i,n)=>{i.kasir=num($("k"+n).value)||i.price;const k=pkey(i.name);if(k)S.prices[k]=i.kasir});
-    const manual=num($("fTotal").value);
-    t.checked={manual,total:manual||t.items.reduce((a,i)=>a+i.kasir*i.qty,0)};
+  const c=t.checked||{};
+  const row=(i,n)=>{const d=diffOf(i), same=t.checked?i.same!==false&&!d:false;
+    return `<div class="ck" data-n="${n}" data-line="${line(i)}"><b>${esc(i.name||"Barang lucu")}</b><small>${i.qty} × ${rp(i.price)}${i.promo?" · "+promoText(i.promo):""} = ${rp(line(i))}</small>
+    <label class="tick"><input type="checkbox" id="s${n}" ${same?"checked":""}> Sama dengan struk</label>
+    <div class="beda" ${same?"hidden":""}><select id="t${n}" aria-label="Jenis selisih"><option value="1">➕ Lebih mahal</option><option value="-1" ${d<0?"selected":""}>➖ Potongan</option></select>${money("d"+n,Math.abs(d)).replace('placeholder="Rp"','placeholder="Selisih Rp" aria-label="Selisih"')}</div></div>`};
+  openDlg("🧾 Cek sama struk",`<p class="empty">Ceklis kalau sama. Kalau beda, isi selisih <b>total</b> untuk barang itu.</p>`+t.items.map(row).join("")+
+   `<label for="fCut">🎟️ Potongan untuk seluruh struk (voucher, member)</label>${money("fCut",c.cut)}
+    <label for="fFee">🛍️ Biaya tambahan (kantong, dll.)</label>${money("fFee",c.fee)}
+    <label for="fTotal">Total bayar di struk (boleh kosong)</label>${money("fTotal",c.manual)}
+    <p class="note" id="preview"></p>`,"Simpan 💖",()=>{
+    t.items.forEach((i,n)=>{
+      i.same=$("s"+n).checked;
+      i.diff=i.same?0:num($("d"+n).value)*+$("t"+n).value;
+      delete i.kasir;
+      const k=pkey(i.name);if(k&&(i.same||i.diff>0))S.prices[k]=Math.round(i.price+i.diff/i.qty);
+    });
+    const r=calc(t);t.checked={...r,total:r.manual||r.sum,other:r.manual?r.manual-r.sum:0};
   });
+  preview(t);
+}
+function calc(t){
+  const cut=num($("fCut").value), fee=num($("fFee").value), manual=num($("fTotal").value);
+  const sum=t.items.reduce((a,i,n)=>a+line(i)+($("s"+n).checked?0:num($("d"+n).value)*+$("t"+n).value),0)-cut+fee;
+  return {cut,fee,manual,sum};
+}
+function preview(t){
+  const r=calc(t), gap=r.manual-r.sum;
+  $("preview").innerHTML=`Hitungan: <b>${rp(r.sum)}</b>`+(r.manual?(gap?`<br>❓ Masih beda ${rp(Math.abs(gap))} dengan total struk`:"<br>🎉 Cocok dengan total struk"):"");
+  $("form").oninput=$("form").onchange=e=>{
+    if(!$("preview"))return;
+    if(e.target.type==="checkbox")e.target.closest(".ck").querySelector(".beda").hidden=e.target.checked;
+    preview(t);
+  };
 }
 let onSave;
 function openDlg(title,body,ok,cb){
   onSave=cb;
-  $("form").innerHTML=`<h3>${title}</h3>${body}<div class="acts"><button type="button" class="btn alt" data-a="close">Batal</button><button class="btn">${ok}</button></div>`;
+  $("form").oninput=$("form").onchange=null;
+  $("form").innerHTML=`<h3>${title}</h3>${body}<div class="acts"><button type="button" class="btn alt" data-a="close">${ok?"Batal":"Tutup"}</button>${ok?`<button class="btn">${ok}</button>`:""}</div>`;
   $("dlg").showModal();
   const f=$("form").querySelector("[data-focus]"); if(f)f.focus();
 }
@@ -169,15 +226,74 @@ function itemDlg(item,fromList){
   openDlg(item?"✏️ Ubah barang":fromList?"🛒 Masuk keranjang":"🍓 Barang dadakan",
    `<label for="fPrice">Harga satuan</label>${money("fPrice",i.price||guess,1)}
     <label>Jumlah</label><div class="qty"><button type="button" data-a="minus">−</button><b id="fQty">${qty}</b><button type="button" data-a="plus">+</button></div>
-    <label for="fName">Nama (boleh kosong)</label><input id="fName" value="${esc(i.name)}" maxlength="60" autocomplete="off">`,
+    <label for="fName">Nama (boleh kosong)</label><input id="fName" value="${esc(i.name)}" maxlength="60" autocomplete="off" list="known" placeholder="Ketik nama, harga lama muncul">
+    <datalist id="known">${Object.keys(S.prices).map(k=>`<option value="${esc(S.names[k]||k)}">${rp(S.prices[k])}</option>`).join("")}</datalist>
+    <p class="note" id="memo" hidden></p>
+    <button type="button" class="chip edit" style="margin-top:12px" data-a="promo">🏷️ Ada promo?</button>
+    <div id="promoBox" ${i.promo?"":"hidden"}>
+      <select id="pType" aria-label="Jenis promo" style="width:100%;margin-top:8px"><option value="">Tanpa promo</option><option value="pct">Diskon persen</option><option value="free">Beli X gratis Y</option><option value="cut">Potongan rupiah</option></select>
+      <div class="beda"><input id="pA" inputmode="numeric" aria-label="Nilai promo" value="${i.promo?i.promo.a:""}"><input id="pB" inputmode="numeric" aria-label="Jumlah gratis" placeholder="Gratis berapa" value="${i.promo&&i.promo.b||""}"></div>
+    </div>
+    <p class="note" id="lineInfo" hidden></p>`,
    item?"Simpan 💖":"Masukin 🛒",()=>{
     const price=num($("fPrice").value);
     if(!price){$("fPrice").focus();$("fPrice").placeholder="Isi harganya dulu ya 🥺";$("fPrice").value="";return false}
-    const d={name:$("fName").value.trim(),price,qty:+$("fQty").textContent};
+    const d={name:$("fName").value.trim(),price,qty:+$("fQty").textContent,promo:readPromo()};
     if(item)Object.assign(item,d);
     else{S.cart.push({id:uid(),listed:!!fromList,...d});if(fromList)S.list=S.list.filter(x=>x!==fromList)}
-    if(d.name)S.prices[pkey(d.name)]=price;
+    if(d.name){S.prices[pkey(d.name)]=price;S.names[pkey(d.name)]=d.name}
   });
+  $("pType").value=i.promo?i.promo.type:"";
+  let auto=false;
+  $("form").oninput=$("form").onchange=e=>{
+    if(!$("pType"))return;
+    if(e.target.id==="fPrice")auto=false;
+    if(e.target.id==="fName"){
+      const old=S.prices[pkey(e.target.value)], f=$("fPrice");
+      if(old&&(!f.value||auto)){f.value=old.toLocaleString("id-ID");auto=true;$("memo").textContent="💡 Harga terakhir "+rp(old)+", cek lagi di rak ya";$("memo").hidden=false}
+      else if(!old&&auto){f.value="";auto=false;$("memo").hidden=true}
+    }
+    itemInfo();
+  };
+  itemInfo();
+}
+function readPromo(){
+  const type=$("pType").value, a=num($("pA").value), b=num($("pB").value);
+  if(!type||!a||(type==="free"&&!b))return null;
+  return type==="free"?{type,a,b}:{type,a};
+}
+function itemInfo(){
+  const t=$("pType").value;
+  $("pA").hidden=!t;$("pB").hidden=t!=="free";
+  $("pA").placeholder=t==="pct"?"Berapa %":t==="free"?"Beli berapa":"Potongan Rp";
+  const price=num($("fPrice").value), qty=+$("fQty").textContent, promo=readPromo(), box=$("lineInfo");
+  box.hidden=!price;
+  if(!price)return;
+  let txt=`Bayar <b>${rp(line({price,qty,promo}))}</b>`;
+  if(promo&&promo.type==="free"){
+    const set=promo.a+promo.b, mod=qty%set, free=Math.floor(qty/set)*promo.b;
+    if(free)txt+=` · 🎁 ${free} gratis`;
+    if(mod>=promo.a)txt+=`<br>✨ Tambah ${set-mod} lagi, gratis!`;
+    else if(!free)txt+=`<br>Ambil total ${set} biar dapet promonya`;
+  }
+  box.innerHTML=txt;
+}
+function compareDlg(){
+  const box=(n,label)=>`<div class="ck"><b>${label}</b><div class="beda">${money("cP"+n,0).replace('placeholder="Rp"','placeholder="Harga Rp" aria-label="Harga"')}</div>
+    <div class="beda"><input id="cS${n}" inputmode="decimal" placeholder="Isi/ukuran" aria-label="Ukuran"><select id="cU${n}" aria-label="Satuan"><option>g</option><option>kg</option><option>ml</option><option>L</option><option>pcs</option></select></div></div>`;
+  openDlg("⚖️ Bandingin ukuran",box(1,"🅰️ Barang A")+box(2,"🅱️ Barang B")+`<p class="note" id="cRes">Isi harga dan ukurannya ya 🐰</p>`);
+  const U={g:["g",1],kg:["g",1000],ml:["ml",1],L:["ml",1000],pcs:["pcs",1]};
+  $("form").oninput=$("form").onchange=()=>{
+    if(!$("cRes"))return;
+    const [A,B]=[1,2].map(n=>{const price=num($("cP"+n).value), size=parseFloat($("cS"+n).value.replace(",",".")), [u,m]=U[$("cU"+n).value];return {price,u,per:price&&size>0?price/(size*m):0}});
+    if(!A.per||!B.per){$("cRes").textContent="Isi harga dan ukurannya ya 🐰";return}
+    if(A.u!==B.u){$("cRes").textContent="Satuannya beda jenis, jadi belum bisa dibandingin 🥺";return}
+    const f=x=>"Rp"+x.per.toLocaleString("id-ID",{maximumFractionDigits:2})+" per "+x.u;
+    const best=A.per<B.per?A:B, name=best===A?"A":"B";
+    let txt=`A: ${f(A)}<br>B: ${f(B)}<br><b>${Math.abs(A.per-B.per)<1e-9?"Sama aja, bebas pilih 🎀":"✨ "+name+" lebih hemat"}</b>`;
+    if(S.budget){const left=S.budget-safeTotal(S.cart);txt+="<br>"+[["A",A],["B",B]].map(([k,x])=>`${k} ${up(x.price)<=left?"masih masuk budget ✅":"lewat sisa budget ❌"}`).join(" · ")}
+    $("cRes").innerHTML=txt;
+  };
 }
 
 document.addEventListener("click",e=>{
@@ -186,7 +302,9 @@ document.addEventListener("click",e=>{
   if(a==="budget")return budgetDlg();
   if(a==="close")return $("dlg").close();
   if(a==="quick"){$("fBudget").value=(+id).toLocaleString("id-ID");return}
-  if(a==="plus"||a==="minus"){const q=$("fQty");q.textContent=Math.max(1,+q.textContent+(a==="plus"?1:-1));return}
+  if(a==="plus"||a==="minus"){const q=$("fQty");q.textContent=Math.max(1,+q.textContent+(a==="plus"?1:-1));itemInfo();return}
+  if(a==="promo"){$("promoBox").hidden=!$("promoBox").hidden;if($("promoBox").hidden){$("pType").value="";itemInfo()}return}
+  if(a==="compare")return compareDlg();
   if(a==="check")return checkDlg(S.history[+id]);
   if(a==="round")S.round=+id;
   if(a==="take")return itemDlg(null,find(S.list));
@@ -201,7 +319,7 @@ document.addEventListener("click",e=>{
   save();render();
 });
 document.addEventListener("input",e=>{if("money" in e.target.dataset){const n=num(e.target.value);e.target.value=n?n.toLocaleString("id-ID"):""}});
-$("form").onsubmit=e=>{e.preventDefault();if(onSave()===false)return;$("dlg").close();save();render()};
+$("form").onsubmit=e=>{e.preventDefault();if(!onSave||onSave()===false)return;$("dlg").close();save();render()};
 $("addForm").onsubmit=e=>{e.preventDefault();const n=$("newName").value.trim();if(!n)return;S.list.push({id:uid(),name:n});$("newName").value="";save();render()};
 $("quickAdd").onclick=()=>itemDlg();
 $("finish").onclick=()=>{
@@ -211,8 +329,11 @@ $("finish").onclick=()=>{
 };
 for(const [btn,view] of [["tabShop","shop"],["tabHist","hist"]])$(btn).onclick=()=>{
   $("shop").hidden=view!=="shop";$("hist").hidden=view!=="hist";
-  $("tabShop").classList.toggle("on",view==="shop");$("tabHist").classList.toggle("on",view==="hist");
+  $("tabShop").classList.toggle("on",view==="shop");$("tabHist").classList.toggle("on",view==="hist");showMini();
 };
+function showMini(){$("mini").hidden=$("shop").hidden||$("hero").getBoundingClientRect().bottom>60}
+addEventListener("scroll",showMini,{passive:true});addEventListener("resize",showMini);
+$("mini").onclick=()=>scrollTo({top:0,behavior:"smooth"});
 render();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
